@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from gerald_na import __version__, cli
+from gerald_na import __version__, browser, cli
 from gerald_na.errors import InputError
 
 
@@ -71,6 +71,63 @@ def test_serve_options_override_settings(clean_env: pytest.MonkeyPatch) -> None:
     assert calls["reload"] is True
     assert cli.main(["serve", "--port", "9400"]) == 0
     assert calls["port"] == 9400
+
+
+def _capture_browser(monkeypatch: pytest.MonkeyPatch, *, in_use: bool = False) -> list[str]:
+    opened: list[str] = []
+
+    def fake_open(_host: str, _port: int, url: str) -> None:
+        opened.append(url)
+
+    monkeypatch.setenv("BROWSER", "true")
+    monkeypatch.setattr(browser, "port_answers", lambda _host, _port: in_use)
+    monkeypatch.setattr(browser, "open_when_ready", fake_open)
+    return opened
+
+
+def test_serve_opens_the_browser_only_on_request(clean_env: pytest.MonkeyPatch) -> None:
+    calls = _capture_uvicorn(clean_env)
+    opened = _capture_browser(clean_env)
+    assert cli.main(["serve"]) == 0
+    assert opened == []
+    assert cli.main(["serve", "--open"]) == 0
+    assert cli.main(["serve", "--port", "9400", "--open", "ch05_p01"]) == 0
+    assert opened == ["http://127.0.0.1:8000/", "http://127.0.0.1:9400/programs/ch05_p01"]
+    assert calls["port"] == 9400
+
+
+def test_serve_open_refuses_an_unknown_program(
+    clean_env: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls = _capture_uvicorn(clean_env)
+    opened = _capture_browser(clean_env)
+    assert cli.main(["serve", "--open", "ch99_p01"]) == 2
+    assert "unknown program 'ch99_p01' (known: ch01_p01," in capsys.readouterr().err
+    assert calls == {}
+    assert opened == []
+
+
+def test_serve_open_reports_a_port_in_use(
+    clean_env: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls = _capture_uvicorn(clean_env)
+    opened = _capture_browser(clean_env, in_use=True)
+    assert cli.main(["serve", "--open"]) == 1
+    assert "port 8000 is already in use" in capsys.readouterr().err
+    assert calls == {}
+    assert opened == []
+
+
+def test_serve_open_without_a_display_prints_the_address(
+    clean_env: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls = _capture_uvicorn(clean_env)
+    opened = _capture_browser(clean_env)
+    clean_env.setattr(browser, "browser_available", lambda: False)
+    assert cli.main(["serve", "--open"]) == 0
+    assert "open http://127.0.0.1:8000/ yourself" in capsys.readouterr().err
+    assert calls["port"] == 8000
+    assert opened == []
 
 
 # ---------------------------------------------------------------- gerald-na run

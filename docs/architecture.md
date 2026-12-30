@@ -34,6 +34,7 @@ numerical_analysis/
     errors.py                  typed errors with stable codes
     settings.py                pydantic-settings Settings
     cli.py                     gerald-na command line
+    browser.py                 opens the browser for `gerald-na serve --open`
   python/tests/{unit,golden,parity,web,e2e}
   build/bin/                   installed Fortran drivers (generated, not versioned)
   build/single/bin/            SINGLE-precision drivers (generated, not versioned)
