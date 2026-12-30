@@ -466,8 +466,11 @@ def test_factor_names_match_the_catalog_factor_record() -> None:
     assert names == set(record.fields) - {"kind"}
 
 
-def test_only_lagrange_declares_a_count_input() -> None:
+def test_only_point_list_programs_declare_a_count_input() -> None:
     from gerald_na.engines.adapters import adapters
 
     declared = {pid: dict(a.count_inputs) for pid, a in adapters().items() if a.count_inputs}
-    assert declared == {"lagrange_interpolation": {"n": "points"}}
+    assert declared == {
+        "ch05_p01": {"n": "points"},
+        "lagrange_interpolation": {"n": "points"},
+    }

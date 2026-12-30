@@ -86,12 +86,12 @@ Choose one of two paths:
    `gerald-na 0.1.0`.
 
 3. **Build the Fortran drivers**: `make build-fortran` (needs gfortran and fpm; skip it to use the
-   Python engine only). fpm builds with warnings treated as errors and installs the six
+   Python engine only). fpm builds with warnings treated as errors and installs the seven
    executables. To check it, run `ls build/bin`, which lists:
 
    ```
    ch01_p01_bisection  ch01_p02_bairstow  ch03_p01_simpson  ch03_p02_romberg
-   ch04_p01_central_difference  lagrange_interpolation
+   ch04_p01_central_difference  ch05_p01_undetermined_coefficients  lagrange_interpolation
    ```
 
 4. **Start the web tool**: `make serve`. Uvicorn reports
@@ -131,9 +131,10 @@ at `/programs/<id>`.
 | `ch03_p01` | Ch. 3, Prog. 1, p. 73 | Simpson's 1/3 rule, Si(B) | [yes](docs/chapter_03_program_01_listing.pdf) | [`ch03_p01_simpson`](fortran/app/ch03_p01_simpson.f90) | `gerald_na.algorithms.simpson:simpson` | [content/ch03_p01.md](content/ch03_p01.md) |
 | `ch03_p02` | Ch. 3, Prog. 2, p. 74 | Romberg integration, Si(B) | [yes](docs/chapter_03_program_02_listing.pdf) | [`ch03_p02_romberg`](fortran/app/ch03_p02_romberg.f90) | `gerald_na.algorithms.romberg:romberg` | [content/ch03_p02.md](content/ch03_p02.md) |
 | `ch04_p01` | Ch. 4, Prog. 1, p. 90 | Derivatives by central differences | [yes](legacy_code/fortran/chapter_4/derivatives.pdf) | [`ch04_p01_central_difference`](fortran/app/ch04_p01_central_difference.f90) | `gerald_na.algorithms.central_difference:central_difference` | [content/ch04_p01.md](content/ch04_p01.md) |
+| `ch05_p01` | Ch. 5, Prog. 1, p. 95 | Formulas by undetermined coefficients | [yes](legacy_code/fortran/chapter_5/integration_methods_chapter_05.pdf) | [`ch05_p01_undetermined_coefficients`](fortran/app/ch05_p01_undetermined_coefficients.f90) | `gerald_na.algorithms.undetermined_coefficients:undetermined_coefficients` | [content/ch05_p01.md](content/ch05_p01.md) |
 | `lagrange_interpolation` | unconfirmed | Lagrangian interpolation | **no** | [`lagrange_interpolation`](fortran/app/lagrange_interpolation.f90) | `gerald_na.algorithms.lagrange:lagrange` | [content/lagrange_interpolation.md](content/lagrange_interpolation.md) |
 
-6 programs. Without a scan: `lagrange_interpolation`. Book reference unconfirmed: `lagrange_interpolation`.
+7 programs. Without a scan: `lagrange_interpolation`. Book reference unconfirmed: `lagrange_interpolation`.
 <!-- PROGRAM_INDEX_END -->
 
 ### Missing scans and programs not yet migrated
@@ -148,12 +149,16 @@ at `/programs/<id>`.
   (`chapter_01_program_01/02`, `chapter_03_program_01/02`). Chapter 4, Program 1 (central
   differences, book p. 90) is scanned in `legacy_code/fortran/chapter_4/derivatives.pdf` and
   catalogued as `ch04_p01`; it has no OCR text, so its listing was transcribed from the scan.
-* **Scanned pages without a program listing.** Two scans hold no program: Chapter 4 p. 91
+* **Chapter 5 has no listing in the book.** The whole chapter is scanned
+  (`legacy_code/fortran/chapter_5/integration_methods_chapter_05.pdf`) and prints formulas and
+  problems but no program. `ch05_p01` is new code for its method of undetermined coefficients;
+  [docs/chapter_05_problems.md](docs/chapter_05_problems.md) works all 34 problems with it.
+* **Scanned pages without a program listing.** Two other scans hold no program: Chapter 4 p. 91
   (`legacy_code/fortran/chapter_4/derivatives_log_example.pdf`, problems 2-7 of chapter 4; its
   problem 2 is used by the `ch04_p01` practice questions and preset 3) and Chapter 5 p. 106
   (`legacy_code/fortran/chapter_5/integration_methods.pdf`, a summary of the trapezoidal,
   Simpson, Milne and Adams formulas with their error terms, cited on the `ch04_p01` study page).
-  Neither is a program to migrate; Chapter 5's programs are not scanned yet.
+  Neither is a program to migrate.
 * **Chapters 6 to 8 are not scanned yet** (the repository history says the code for the later
   chapters will be uploaded once scanned).
 
@@ -214,6 +219,8 @@ the notes below only say where and why the output differs from the scan.
   table).
 * **ch04_p01, central differences**: the first row matches the book. For small H the real64 DX
   keeps its digits where the book prints `0.0000000E-99` (last row, see the table).
+* **ch05_p01, undetermined coefficients**: the book prints formulas rather than output for this
+  chapter; the coefficients and error terms match them exactly.
 * **lagrange_interpolation**: the interpolated value matches the book (see the table).
 
 These differences come from the arithmetic of the book's machine, not from errors in the programs.
@@ -224,10 +231,10 @@ Each study page explains them in its "Precision" section (for example
 
 | Flag | Effect | Accepted by |
 |---|---|---|
-| `--trace` | machine-readable records only, no book text: `STEP` records, then `RESULT` or `ERROR` (Bairstow adds `FACTOR` and Romberg `TABLE` records); exit status 2 on `ERROR` | all six drivers |
-| `--verbose` | extras after the book text, under the heading `VERBOSE OUTPUT (NOT PART OF THE BOOK TEXT)`: the working precision, the data card at full precision (all drivers except Bairstow, which echoes no data card) and program details (e.g. Bairstow's true factors, roots and iterations per factor, Lagrange's terms) | all six drivers |
-| `--preset N` | the function to use, from the book's function presets (default 1 = the book's function); the list is in each driver's `--help` | bisection, Simpson, Romberg, central differences (not Bairstow or Lagrange, which take data rather than a function) |
-| `--help` | usage text, including the preset list | all six drivers |
+| `--trace` | machine-readable records only, no book text: `STEP` records, then `RESULT` or `ERROR` (Bairstow adds `FACTOR` and Romberg `TABLE` records); exit status 2 on `ERROR` | all seven drivers |
+| `--verbose` | extras after the book text, under the heading `VERBOSE OUTPUT (NOT PART OF THE BOOK TEXT)`: the working precision, the data card at full precision (all drivers except Bairstow, which echoes no data card) and program details (e.g. Bairstow's true factors, roots and iterations per factor, Lagrange's terms) | all seven drivers |
+| `--preset N` | the function to use, from the book's function presets (default 1 = the book's function); the list is in each driver's `--help` | bisection, Simpson, Romberg, central differences, undetermined coefficients (not Bairstow or Lagrange, which take data rather than a function) |
+| `--help` | usage text, including the preset list | all seven drivers |
 
 Without flags the exit status is 0 on success and 1 when the program stops on one of the book's
 error paths (the book's message is printed) or the input is invalid. The record format is
@@ -328,6 +335,8 @@ printf '5.0           100\n' | build/bin/ch03_p01_simpson
 printf '15.0           2.E-7\n' | build/bin/ch03_p02_romberg
 # ch04_p01: Derivatives by central differences
 printf '0.0       0.1\n' | build/bin/ch04_p01_central_difference
+# ch05_p01: Formulas by undetermined coefficients
+printf '1 3 1 0\n0.0  1.0\n1.0  0.1\n-1.0  0.7833\n0.0  0.8415\n1.0  0.8912\n' | build/bin/ch05_p01_undetermined_coefficients
 # lagrange_interpolation: Lagrangian interpolation
 printf '05\n2.3756  1.6\n3.2682  1.9\n4.4571  2.2\n6.0502  2.5\n8.1919  2.8\n5.0\n' | build/bin/lagrange_interpolation
 ```
@@ -345,6 +354,8 @@ uv run gerald-na run ch03_p01
 uv run gerald-na run ch03_p02
 # ch04_p01: Derivatives by central differences
 uv run gerald-na run ch04_p01
+# ch05_p01: Formulas by undetermined coefficients
+uv run gerald-na run ch05_p01
 # lagrange_interpolation: Lagrangian interpolation
 uv run gerald-na run lagrange_interpolation
 ```
@@ -370,6 +381,13 @@ Expected results from the catalog's `[[expected]]` entries. *Book* is the value 
 | `ch04_p01` | `value` | `0.0` | `1.0000000031710762e-20` | DX of the last row (H = 1.E-10): the book prints 0.0000000E-99 (its F(X+H) and F(X-H) are equal); real64 keeps H\*SINH(H) = 1.0E-20. |
 | `ch04_p01` | `last_ddx` | `2.0` | `2.0` | DDX of the last row: 2.0000000E+00. |
 | `ch04_p01` | `iterations` | `10` | `10` | DO 10 I = 1,10: ten printed rows. |
+| `ch05_p01` | `steps` | - | - | Eq. (1.9): the coefficients -1/2, 0 and 1/2 of F(-1), F(0) and F(1). |
+| `ch05_p01` | `error_num` | `-1` | `-1` | Eq. (2.7): the error term is -1/6 H\*\*2 F'''(XI). |
+| `ch05_p01` | `error_den` | `6` | `6` | Eq. (2.7): the error term is -1/6 H\*\*2 F'''(XI). |
+| `ch05_p01` | `error_derivative` | `3` | `3` | Eq. (2.7): the third derivative. |
+| `ch05_p01` | `h_power` | `2` | `2` | Eq. (2.7): O(H\*\*2). |
+| `ch05_p01` | `value` | `0.5403` | `0.53940225216976` | Problem 8(c): the true derivative is 0.5403; the error term allows H\*\*2/6 = 0.0017. |
+| `ch05_p01` | `iterations` | `3` | `3` | One row per point. |
 | `lagrange_interpolation` | `value` | `2.3119` | `2.3119012901784366` | THE FUNCTION HAS VALUE OF 2.3119 (F10.4; one unit of the last printed digit). |
 | `lagrange_interpolation` | `n` | `5` | `5` | INTERPOLATION AMONG 5 VALUES (I3). |
 | `lagrange_interpolation` | `iterations` | `5` | `5` | Terms summed by the DO 20 loop (one per data pair). |
@@ -420,8 +438,8 @@ book's printed result straight away.
   has a **Remove** button on each row and an **Add point** button below the rows (**Add entry**
   for a list of reals). Lagrange's `N` follows the number of rows by itself ("Updated
   automatically when you add or remove a row of Data pairs X(I), Y(I).").
-* **Function F(X).** Programs that take a function (bisection, Simpson, Romberg and central
-  differences) have a **Function** list. Option 1 is the book's function (for bisection "1: Book:
+* **Function F(X).** Programs that take a function (bisection, Simpson, Romberg, central
+  differences and undetermined coefficients) have a **Function** list. Option 1 is the book's function (for bisection "1: Book:
   exp(-x) - sin(pi x / 2)"); the other numbered options are extra functions from the catalog
   ("2: x^3 - x - 1", "3: cos(x) - x"). The line "Preset F(x) = ..." under the list shows the
   formula being used. The last option, "Custom expression (Python engine only)", is described in

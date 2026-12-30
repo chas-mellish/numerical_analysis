@@ -68,6 +68,7 @@ numerical_analysis/
 | `ch03_p01` | `catalog/ch03_p01_simpson.toml` | `ch03_p01_simpson` | `content/ch03_p01.md` | Simpson's 1/3 rule, Si(B) |
 | `ch03_p02` | `catalog/ch03_p02_romberg.toml` | `ch03_p02_romberg` | `content/ch03_p02.md` | Romberg integration, Si(B) |
 | `ch04_p01` | `catalog/ch04_p01_central_difference.toml` | `ch04_p01_central_difference` | `content/ch04_p01.md` | Derivatives by central differences |
+| `ch05_p01` | `catalog/ch05_p01_undetermined_coefficients.toml` | `ch05_p01_undetermined_coefficients` | `content/ch05_p01.md` | Formulas by undetermined coefficients |
 | `lagrange_interpolation` | `catalog/lagrange_interpolation.toml` | `lagrange_interpolation` | `content/lagrange_interpolation.md` | Lagrangian interpolation |
 
 Program pages are served at `/programs/<catalog id>`.
@@ -154,8 +155,12 @@ before it.
   2 `exp(-x**2)`, 3 `1/(1+x**2)`.
 * Central-difference presets (ch04_p01): 1 `x**2*exp(x)` (the book's), 2 `sin(x)`,
   3 `1 + log10(x)` (the p. 91 problem 2 table).
+* Undetermined-coefficients presets (ch05_p01): 1 `sin(x)`, 2 `exp(x)`, 3 `log(x)` (natural), the
+  functions of the Chapter 5 problems. With its input `table = 1` the program uses tabulated
+  values from the data card and ignores the preset.
 * Preset ids are scoped per program family: `functions_mod` has one `get_<family>_preset`
-  routine and `<family>_preset_count` per family (`bisection`, `quadrature`, `derivative`), and a
+  routine and `<family>_preset_count` per family (`bisection`, `quadrature`, `derivative`,
+  `formula`), and a
   driver calls only its own family's routine, so every family numbers its presets from 1.
 * Bairstow and Lagrange take data, not functions, and have no presets.
 * When the learner enters a custom expression instead of a preset, the UI disables the Fortran and
@@ -327,9 +332,8 @@ the reference example.
   * blank preset expressions, or ones that do not compile;
   * defaults or practice overrides out of bounds.
 
-  Files that no entry references are never inspected, so scans that are not catalogued (such as
-  the Chapter 5 formula summary `legacy_code/fortran/chapter_5/integration_methods.pdf`, which
-  holds no program) cannot make the check fail.
+  Files that no entry references are never inspected, so scans that are not catalogued cannot make
+  the check fail.
   `gerald-na catalog check` prints the problems and exits with status 1. `gerald-na catalog list`
   prints the index. The test `python/tests/unit/test_catalog_integrity.py` requires an empty
   list.
@@ -571,6 +575,14 @@ add a program (Bairstow, Simpson, Romberg, Lagrange or a future chapter):
   has `iterations + 1` lines. Not meeting TOL after 8 extrapolations is a `RESULT` with
   `converged=F` (exit status 0), as the book prints the table and a note. The seed
   `SUM = 1. + FCN(B)` follows the Simpson convention through the same shared base class.
+* **ch05_p01 (undetermined coefficients).** The book prints no listing for Chapter 5, so this
+  program is new code and the program number is this project's (`book_ref` gives the chapter's
+  first page). The coefficients and error constants are exact fractions of 64-bit integers on both
+  engines; Fortran marks a fraction that outgrows 64 bits as invalid and Python raises, and both
+  report `INPUT`. The integers travel as `num`/`den` in the `STEP` records and as `error_num`,
+  `error_den`, `global_num` and `global_den` in `RESULT`. `n` counts the rows of `points`, whose
+  pairs are the offset S and the tabulated F. The data card needs each of its four groups on a new
+  line.
 * **ch04_p01 (central differences).** Scan only (`legacy_code/fortran/chapter_4/derivatives.pdf`,
   book p. 90; no OCR text, so `files.legacy` lists the p. 90 and p. 91 scans, which the Legacy tab
   links). `STEP,k,h,dx,ddx` per printed row (always 10); `RESULT` `value` is DX of the last row
