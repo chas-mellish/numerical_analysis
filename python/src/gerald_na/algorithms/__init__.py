@@ -22,6 +22,11 @@ from gerald_na.algorithms.central_difference import (
 from gerald_na.algorithms.lagrange import LagrangeResult, LagrangeStep, lagrange
 from gerald_na.algorithms.romberg import RombergResult, RombergStep, romberg
 from gerald_na.algorithms.simpson import SimpsonResult, SimpsonStep, simpson
+from gerald_na.algorithms.undetermined_coefficients import (
+    UndeterminedCoefficientsResult,
+    UndeterminedCoefficientsStep,
+    undetermined_coefficients,
+)
 
 __all__ = [
     "BairstowFactor",
@@ -38,6 +43,8 @@ __all__ = [
     "Rounding",
     "SimpsonResult",
     "SimpsonStep",
+    "UndeterminedCoefficientsResult",
+    "UndeterminedCoefficientsStep",
     "bairstow",
     "bisection",
     "central_difference",
@@ -49,4 +56,5 @@ __all__ = [
     "lagrange",
     "romberg",
     "simpson",
+    "undetermined_coefficients",
 ]

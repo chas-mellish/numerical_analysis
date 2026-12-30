@@ -1,0 +1,432 @@
+# Chapter 5: formulas by the method of undetermined coefficients (book pp. 95-110).
+# Schema: docs/architecture.md, "Catalog schema". The chapter prints NO program listing; this
+# program is new code written from its text, and "Program 1" is this project's numbering. The
+# golden values below are the book's own formulas and data, read from the scan
+# legacy_code/fortran/chapter_5/integration_methods_chapter_05.pdf.
+
+id = "ch05_p01"
+title = "Formulas by undetermined coefficients"
+method = "Method of undetermined coefficients"
+summary = """
+Write a derivative or an integral as a combination of function values with unknown coefficients,
+C1*F(X1) + ... + CN*F(XN), and require it to be exact for F = 1, X, X**2, ..., X**(N-1). That
+gives N linear equations for the N coefficients. This program sets up those equations for the
+points you choose, solves them in exact fractions, finds the error term of the resulting formula
+and applies the formula to a function or to tabulated values. It reproduces every formula of
+Chapter 5: the forward and central differences (Section 1), the trapezoidal and Simpson rules
+(Section 3), the Adams and Milne formulas with points outside the interval (Section 4) and their
+error terms (Sections 2 and 5). The book prints no listing for this chapter, so the program is
+new. The starting data are Problem 8(c): the derivative of SIN(X) at X = 1 by Eq. (1.9).
+"""
+book_ref_confirmed = true
+precision_notes = """
+The coefficients and the error constant are exact: they are computed with fractions of 64-bit
+integers, in every build, so they equal the book's formulas digit for digit. Offsets are taken to
+three decimals. Up to five points at one-decimal offsets always fit; six or seven irregular
+points, or four or more with three irregular decimals each, can outgrow 64 bits, which is
+reported as an INPUT error and never rounded.
+
+Only the estimate uses floating point. A derivative formula subtracts nearly equal function
+values and divides by H**M, so rounded data limit it. With the four-decimal table of Problem 8,
+Eq. (1.9) gives 0.5395 where SIN(X) at full precision gives 0.5394023; the true value is 0.5403.
+In Problem 10 four-decimal logarithms give 1875 for a fourth derivative that is -96, because each
+rounding error of up to 5E-5 is multiplied by as much as 6/H**4 = 3.75E7. Real64 function values
+give -96.51. Integration formulas do not have this weakness: their coefficients add up to the
+length of the interval.
+"""
+book_output = """
+FORMULA BY THE METHOD OF UNDETERMINED COEFFICIENTS
+DERIVATIVE OF ORDER 1 AT S = 0, 3 POINTS
+
+EQUATIONS (X0 = 0, H = 1)
+F = X**0:  0 = (1)C1 + (1)C2 + (1)C3
+F = X**1:  1 = (-1)C1 + (0)C2 + (1)C3
+F = X**2:  0 = (1)C1 + (0)C2 + (1)C3
+
+  I         S             C               X            F(X)
+  1        -1          -1/2   9.0000000E-01   7.8332691E-01
+  2         0             0   1.0000000E+00   8.4147098E-01
+  3         1           1/2   1.1000000E+00   8.9120736E-01
+
+DERIVATIVE = (SUM OF C*F(X)) / H**1
+ERROR = (-1/6) H**2 F(3)(XI)
+ESTIMATE = 5.3940225E-01
+"""
+
+[book_ref]
+chapter = 5
+program = 1
+page = 95
+title = "Formulas by Method of Undetermined Coefficients"
+
+# ------------------------------------------------------------------ inputs (data-card order)
+
+[[inputs]]
+name = "m"
+type = "int"
+label = "M (0 = integral)"
+default = 1
+min = 0
+max = 4
+help = "What to approximate: 0 for the integral from A to B, or 1 to 4 for that derivative at X0."
+card = 1
+
+[[inputs]]
+name = "n"
+type = "int"
+label = "N"
+default = 3
+min = 1
+max = 7
+help = "Number of points, 1 to 7; must equal the number of rows below. A derivative of order M needs at least M+1."
+card = 1
+
+[[inputs]]
+name = "strips"
+type = "int"
+label = "STRIPS"
+default = 1
+min = 1
+max = 1000
+help = "How many times to repeat an integration formula end to end (the extended rules of p. 102). Keep 1 for a derivative or a table."
+card = 1
+
+[[inputs]]
+name = "table"
+type = "int"
+label = "TABLE (1 = use F below)"
+default = 0
+min = 0
+max = 1
+help = "0: evaluate the function chosen below. 1: use the tabulated F values of the points instead."
+card = 1
+
+[[inputs]]
+name = "a"
+type = "real"
+label = "A"
+default = 0.0
+min = -100.0
+max = 100.0
+help = "Lower limit of the integral, in units of H from X0. Ignored for a derivative."
+card = 2
+
+[[inputs]]
+name = "b"
+type = "real"
+label = "B"
+default = 1.0
+min = -100.0
+max = 100.0
+help = "Upper limit of the integral, in units of H from X0. Ignored for a derivative."
+card = 2
+
+[[inputs]]
+name = "x0"
+type = "real"
+label = "X0"
+default = 1.0
+min = -100.0
+max = 100.0
+help = "The X value of the point S = 0."
+card = 3
+
+[[inputs]]
+name = "h"
+type = "real"
+label = "H"
+default = 0.1
+min = 1.0e-6
+max = 10.0
+help = "The spacing (delta x)."
+card = 3
+
+[[inputs]]
+name = "points"
+type = "point_list"
+label = "Points S, F"
+default = [[-1.0, 0.7833], [0.0, 0.8415], [1.0, 0.8912]]
+min = -1.0e6
+max = 1.0e6
+help = "One row per point. First box (x): the offset S, so that X = X0 + S*H; at most three decimals and between -100 and 100, all different; uneven spacing is allowed. Second box (y): the tabulated F, used only when TABLE is 1."
+card = 4
+
+[data_card]
+# Problem 8 (book p. 107): SIN(X) at 0.9, 1.0 and 1.1.
+text = """
+1 3 1 0
+0.0  1.0
+1.0  0.1
+-1.0  0.7833
+0.0  0.8415
+1.0  0.8912
+"""
+values = { m = 1, n = 3, strips = 1, table = 0, a = 0.0, b = 1.0, x0 = 1.0, h = 0.1, points = [[-1.0, 0.7833], [0.0, 0.8415], [1.0, 0.8912]] }
+note = "This project's card layout (the chapter prints no program). The F column is the book's table of Problem 8. Each of the four groups starts on a new line."
+
+# ------------------------------------------------------------------ function presets (DD3)
+
+[function]
+takes_function = true
+variable = "x"
+default_preset = 1
+
+[[function.presets]]
+id = 1
+label = "sin(x) (Problems 8 and 9)"
+expr = "SIN(X)"
+fortran_preset = 1
+note = "Problem 8 gives a four-decimal table of this function; the true derivative at X = 1 is cos(1) = 0.5403."
+
+[[function.presets]]
+id = 2
+label = "e^x (Problems 21 to 23, 27, 28, 30)"
+expr = "EXP(X)"
+fortran_preset = 2
+note = "The integral from 0 to 1 is e - 1 = 1.7183."
+
+[[function.presets]]
+id = 3
+label = "ln x (Problem 10)"
+expr = "LOG(X)"
+fortran_preset = 3
+note = "At X = 0.5 the first four derivatives are 2, -4, 16 and -96. Undefined for X <= 0."
+
+# ------------------------------------------------------------------ trace protocol (DD2)
+
+[trace]
+step_columns = [
+    { key = "i", label = "I", format = "I3" },
+    { key = "s", label = "S", format = "F9.3" },
+    { key = "num", label = "C numerator", format = "I12" },
+    { key = "den", label = "C denominator", format = "I12" },
+    { key = "c", label = "C", format = "F14.8" },
+    { key = "x", label = "X", format = "F14.7" },
+    { key = "f", label = "F(X)", format = "ES16.7" },
+    { key = "term", label = "C*F(X)", format = "ES16.7" },
+]
+records = []
+result_extras = [
+    { key = "error_num", type = "int", description = "Numerator of the error term's constant." },
+    { key = "error_den", type = "int", description = "Denominator of the error term's constant." },
+    { key = "error_constant", type = "real", description = "The error term's constant: true value = formula + constant * H**h_power * F(error_derivative)(XI)." },
+    { key = "error_derivative", type = "int", description = "Order of the derivative of F in the error term; the formula is exact for polynomials of lower degree." },
+    { key = "h_power", type = "int", description = "Power of H in the error term of one application (an integral's local error)." },
+    { key = "global_num", type = "int", description = "Numerator of the global constant." },
+    { key = "global_den", type = "int", description = "Denominator of the global constant." },
+    { key = "global_constant", type = "real", description = "For an integral, the constant per unit length: global error = constant * length * H**error_derivative * F(error_derivative)(XI). For a derivative, the error constant again." },
+]
+
+# ------------------------------------------------------------------ golden expectations (DD4)
+
+[[expected]]
+name = "steps"
+kind = "rows"
+description = "Eq. (1.9): the coefficients -1/2, 0 and 1/2 of F(-1), F(0) and F(1)."
+columns = ["i", "s", "num", "den"]
+tol_real64 = { s = 1.0e-12 }
+tol_real32 = { s = 1.0e-6 }
+book_value = [
+    [1, -1.0, -1, 2],
+    [2, 0.0, 0, 1],
+    [3, 1.0, 1, 2],
+]
+
+[[expected]]
+name = "error_num"
+kind = "int"
+description = "Eq. (2.7): the error term is -1/6 H**2 F'''(XI)."
+book_value = -1
+
+[[expected]]
+name = "error_den"
+kind = "int"
+description = "Eq. (2.7): the error term is -1/6 H**2 F'''(XI)."
+book_value = 6
+
+[[expected]]
+name = "error_derivative"
+kind = "int"
+description = "Eq. (2.7): the third derivative."
+book_value = 3
+
+[[expected]]
+name = "h_power"
+kind = "int"
+description = "Eq. (2.7): O(H**2)."
+book_value = 2
+
+[[expected]]
+name = "value"
+kind = "real"
+description = "Problem 8(c): the true derivative is 0.5403; the error term allows H**2/6 = 0.0017."
+book_value = 0.5403
+tol_real64 = 1.7e-3
+tol_real32 = 1.7e-3
+real64_value = 0.53940225216976
+tol_real64_value = 1.0e-13
+
+[[expected]]
+name = "iterations"
+kind = "int"
+description = "One row per point."
+book_value = 3
+
+# ------------------------------------------------------------------ files
+
+[files]
+# The scanned chapter, and the separate scan of its formula summary (p. 106).
+legacy = [
+    "legacy_code/fortran/chapter_5/integration_methods_chapter_05.pdf",
+    "legacy_code/fortran/chapter_5/integration_methods.pdf",
+]
+scan_pdf = "legacy_code/fortran/chapter_5/integration_methods_chapter_05.pdf"
+fortran_module = "fortran/src/undetermined_mod.f90"
+fortran_app = "fortran/app/ch05_p01_undetermined_coefficients.f90"
+fortran_executable = "ch05_p01_undetermined_coefficients"
+python_callable = "gerald_na.algorithms.undetermined_coefficients:undetermined_coefficients"
+study_page = "content/ch05_p01.md"
+
+[chart]
+# The coefficients and the function values against X (linear axes). Options: docs/architecture.md.
+kind = "convergence"
+options = { x_key = "x", y_keys = ["c", "f"], log_x = false, changes = false }
+
+# ------------------------------------------------------------------ practice questions
+# Reference answers computed with the engines (real64). Worked solutions of all 34 problems:
+# docs/chapter_05_problems.md.
+
+[[practice]]
+id = "problem-1"
+prompt = "Problem 1, second part: use the points S = 0, -1, -2 to find F' at X0 from values on its left. What is the constant of the error term?"
+inputs = { points = [[0.0, 0.8415], [-1.0, 0.7833], [-2.0, 0.7174]] }
+answer_field = "error_constant"
+answer = 0.3333333333333333
+tolerance = 1.0e-4
+explanation = "The coefficients are 3/2, -2 and 1/2, the mirror image of Eq. (1.6), and the error term is 1/3 H**2 F'''(XI), the same as in Eq. (2.6)."
+
+[[practice]]
+id = "problem-2"
+prompt = "Problem 2: use the four points S = 0, 1, 2, 3 for F' at X0. What power of H is in the error term?"
+inputs = { n = 4, points = [[0.0, 0.8415], [1.0, 0.8912], [2.0, 0.9320], [3.0, 0.9636]] }
+answer_field = "h_power"
+answer = 3
+tolerance = 0.0
+explanation = "F' = (-11 F0 + 18 F1 - 9 F2 + 2 F3)/(6H) with error -1/4 H**3 F(4)(XI): one more point gives one more power of H."
+
+[[practice]]
+id = "problem-8b"
+prompt = "Problem 8(b): with the book's four-decimal table (TABLE = 1) and the points S = 0, 1, 2, estimate the derivative of sin x at X = 1.0. Give 4 decimals."
+inputs = { table = 1, points = [[0.0, 0.8415], [1.0, 0.8912], [2.0, 0.9320]] }
+answer_field = "value"
+answer = 0.5414999999999986
+tolerance = 5.0e-5
+explanation = "Eq. (1.6): (-3(.8415) + 4(.8912) - .9320)/0.2 = 0.5415, against the true 0.5403."
+
+[[practice]]
+id = "problem-11"
+prompt = "Problem 11: the experimental values are 18.402 at X = 0.87, 19.307 at 0.92 and 19.006 at 0.94. Use M = 2, X0 = 0.92, H = 0.05 and offsets -1, 0 and 0.4. What is the second derivative at 0.92? Give the nearest whole number."
+inputs = { m = 2, table = 1, x0 = 0.92, h = 0.05, points = [[-1.0, 18.402], [0.0, 19.307], [0.4, 19.006]] }
+answer_field = "value"
+answer = -947.142857142853
+tolerance = 0.5
+explanation = "This is the formula of Problem 5 with alpha = 0.02/0.05 = 0.4: the coefficients are 10/7, -5 and 25/7. With M = 1 the same points give a first derivative of -5.58."
+
+[[practice]]
+id = "problem-20"
+prompt = "Problem 20: derive Simpson's 3/8 rule with M = 0, A = 0, B = 3 and the points S = 0, 1, 2, 3. What is the constant of its local error? (The book states it in Problem 33.)"
+inputs = { m = 0, n = 4, b = 3.0, points = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0]] }
+answer_field = "error_constant"
+answer = -0.0375
+tolerance = 1.0e-6
+explanation = "The coefficients are 3/8, 9/8, 9/8 and 3/8 and the local error is -3/80 H**5 F(4)(XI)."
+
+[[practice]]
+id = "problem-23"
+prompt = "Problem 23: integrate e^x from 0 to 1 with Simpson's 1/3 rule and H = 0.25 (preset 2, M = 0, X0 = 0, A = 0, B = 2, points 0, 1, 2, and 2 strips). Give 6 decimals."
+inputs = { m = 0, strips = 2, b = 2.0, x0 = 0.0, h = 0.25, points = [[0.0, 0.0], [1.0, 0.0], [2.0, 0.0]] }
+preset = 2
+answer_field = "value"
+answer = 1.718318841921747
+tolerance = 5.0e-7
+explanation = "The exact value is 1.7182818, so the error is -3.7E-5. The trapezoidal rule with the same spacing (Problem 21) gives 1.7272219, an error about 240 times as large."
+
+[[practice]]
+id = "problem-27"
+prompt = "Problem 27: integrate e^x from 0 to 1 with Eq. (4.2), using only the points 0, -1, -2, -3 (preset 2, M = 0, X0 = 0, H = 1, A = 0, B = 1). Give 4 decimals."
+inputs = { m = 0, n = 4, x0 = 0.0, h = 1.0, points = [[0.0, 0.0], [-1.0, 0.0], [-2.0, 0.0], [-3.0, 0.0]] }
+preset = 2
+answer_field = "value"
+answer = 1.5772681181386998
+tolerance = 5.0e-5
+explanation = "The error is 0.141, because the curve is extrapolated over the whole interval. Eq. (4.3), which includes the point X = 1 (Problem 28), gives 1.7400, with an error of only -0.022."
+
+[[practice]]
+id = "problem-30"
+prompt = "Problem 30: apply Eq. (4.4) to the integral of e^x from 0 to 1 with the points 0.25, 0.50 and 0.75 (preset 2, M = 0, X0 = 0, H = 0.25, A = 0, B = 4, points 1, 2, 3). Give 5 decimals."
+inputs = { m = 0, x0 = 0.0, h = 0.25, b = 4.0, points = [[1.0, 0.0], [2.0, 0.0], [3.0, 0.0]] }
+preset = 2
+answer_field = "value"
+answer = 1.7177765319669012
+tolerance = 5.0e-6
+explanation = "The error is 5.1E-4, about 14 times that of Simpson's rule in Problem 23, although both use three-term formulas with H = 0.25: Eq. (4.4) extrapolates at both ends."
+
+# ------------------------------------------------------------------ errata
+# Mirrored in the header of fortran/app/ch05_p01_undetermined_coefficients.f90 and on
+# content/ch05_p01.md. The original_bug entries are misprints of the book's text.
+
+[[errata]]
+id = "no-book-listing"
+kind = "modernization"
+original = "Chapter 5 prints no FORTRAN program, data card or program output"
+corrected = "new Python and Fortran programs written from the text; the number Program 1, the data card and the printed layout are this project's"
+note = "The data card is the book's Problem 8(c). Everything compared with the book is one of its printed formulas, error terms or problem data."
+
+[[errata]]
+id = "eq-3-2-subscript"
+kind = "original_bug"
+original = "Eq. (3.2), p. 100: integral of (1)dx = c1(1) + c1(1)"
+corrected = "c0(1) + c1(1)"
+note = "A misprinted subscript. The next page has it right: b - a = c0 + c1."
+
+[[errata]]
+id = "page-101-differential"
+kind = "original_bug"
+original = "p. 101, first equation: integral of x ds"
+corrected = "integral of x dx"
+note = "A misprinted differential; the evaluation that follows it, x**2/2 from a to b, is for dx."
+
+[[errata]]
+id = "simpson-coefficients"
+kind = "original_bug"
+original = "p. 101: the solution is c0 = c2 = 1/3 (b - a), c1 = 4/3 (b - a)"
+corrected = "c0 = c2 = 1/6 (b - a), c1 = 4/6 (b - a)"
+note = "The printed values add up to 2(b - a) and break the condition c0 + c1 + c2 = b - a. They are the coefficients in units of h = (b - a)/2; Eq. (3.4) itself has the correct factor (b - a)/6."
+
+[[errata]]
+id = "problem-21-equation"
+kind = "original_bug"
+original = "Problem 21, p. 108: use Eq. (1.7) to approximate the integral"
+corrected = "Eq. (3.6), the extended trapezoidal rule"
+note = "Eq. (1.7) is a derivative formula. Problem 23 repeats Problem 21 with Simpson's rule, Eq. (3.7), as the more accurate rule, so the trapezoidal rule is meant."
+
+[[errata]]
+id = "exact-fractions"
+kind = "modernization"
+original = "the coefficients are found by hand algebra"
+corrected = "elimination and back substitution with exact fractions of 64-bit integers; offsets, A and B are taken to three decimals"
+note = "A set of offsets whose fractions do not fit in 64 bits is an INPUT error on both engines. Spacings such as 1/3 must be scaled into H (use H/3 as the spacing)."
+
+[[errata]]
+id = "leading-error-term"
+kind = "modernization"
+original = "error terms derived case by case from Taylor series (Sections 2 and 5)"
+corrected = "one rule: E/P! H**(P-M) F(P)(XI), where P is the first power the formula misses and E its defect there (H**(P+1) for an integral)"
+note = "The constant agrees with every error term the book gives. For some formulas, such as Eq. (2.6), the exact error involves more than one unknown point; the single-XI form is then its limit as H approaches 0, as the book says on p. 99."
+
+[[errata]]
+id = "non-finite-values"
+kind = "modernization"
+original = "not discussed"
+corrected = "a function value or an estimate that is not finite is an INPUT error, keeping the rows already computed"
+note = "The same rule as the other programs. LOG(X) (preset 3) is undefined for X <= 0."

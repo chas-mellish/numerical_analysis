@@ -13,6 +13,7 @@ program tester
    use test_romberg_suite, only: collect_romberg
    use test_lagrange_suite, only: collect_lagrange
    use test_derivative_suite, only: collect_derivative
+   use test_undetermined_suite, only: collect_undetermined
    implicit none
    integer :: stat, is
    type(testsuite_type), allocatable :: testsuites(:)
@@ -29,7 +30,8 @@ program tester
       new_testsuite("simpson", collect_simpson), &
       new_testsuite("romberg", collect_romberg), &
       new_testsuite("lagrange", collect_lagrange), &
-      new_testsuite("derivative", collect_derivative) &
+      new_testsuite("derivative", collect_derivative), &
+      new_testsuite("undetermined", collect_undetermined) &
    ]
 
    do is = 1, size(testsuites)

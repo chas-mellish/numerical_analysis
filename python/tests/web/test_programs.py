@@ -106,6 +106,12 @@ def figure(html: str, figure_id: str) -> dict[str, Any]:
     return by_id[figure_id]
 
 
+def expected_figures(entry: CatalogEntry) -> set[str]:
+    """The figures of the entry's chart kind, less any its ``[chart] options`` turn off."""
+    off = set() if entry.chart.options.get("changes", True) else {"convergence_changes"}
+    return set(CHART_FIGURES[entry.chart.kind]) - off
+
+
 def golden_value(entry: CatalogEntry) -> tuple[float, float]:
     """The catalog's expected ``value`` for the data card and its real64 tolerance."""
     for expected in entry.expected:
@@ -191,7 +197,7 @@ def test_python_run_gives_the_golden_value(client: TestClient, entry: CatalogEnt
     assert has_testid(html, "result-extras")
     assert has_testid(html, "book-text")
     ids = {item["id"] for item in figures(html)}
-    assert CHART_FIGURES[entry.chart.kind] <= ids
+    assert expected_figures(entry) <= ids
     for figure_id in ids:
         assert has_testid(html, f"chart-{figure_id}")
 
@@ -204,7 +210,7 @@ def test_fortran_run_gives_the_same_value(client: TestClient, entry: CatalogEntr
     assert result_value(fortran_html) == result_value(python_html)
     expected, tolerance = golden_value(entry)
     assert math.isclose(float(result_value(fortran_html)), expected, abs_tol=tolerance)
-    assert CHART_FIGURES[entry.chart.kind] <= {item["id"] for item in figures(fortran_html)}
+    assert expected_figures(entry) <= {item["id"] for item in figures(fortran_html)}
 
 
 @pytest.mark.fortran
@@ -214,7 +220,7 @@ def test_compare_matches(client: TestClient, entry: CatalogEntry) -> None:
     assert has_testid(html, "compare-python")
     assert has_testid(html, "compare-fortran")
     assert not has_testid(html, "diff-cell")
-    assert CHART_FIGURES[entry.chart.kind] <= {item["id"] for item in figures(html)}
+    assert expected_figures(entry) <= {item["id"] for item in figures(html)}
 
 
 def test_api_python_run_is_json_safe(client: TestClient, entry: CatalogEntry) -> None:

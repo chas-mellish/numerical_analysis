@@ -14,6 +14,7 @@ from gerald_na.engines.adapters.central_difference import CentralDifferenceAdapt
 from gerald_na.engines.adapters.lagrange import LagrangeAdapter
 from gerald_na.engines.adapters.romberg import RombergAdapter
 from gerald_na.engines.adapters.simpson import SimpsonAdapter
+from gerald_na.engines.adapters.undetermined_coefficients import UndeterminedCoefficientsAdapter
 from gerald_na.engines.programs import ProgramAdapter
 from gerald_na.errors import EngineUnavailableError
 
@@ -24,6 +25,7 @@ __all__ = [
     "LagrangeAdapter",
     "RombergAdapter",
     "SimpsonAdapter",
+    "UndeterminedCoefficientsAdapter",
     "adapters",
     "get_adapter",
     "register_adapter",
@@ -35,6 +37,7 @@ _BUILTIN: tuple[ProgramAdapter, ...] = (
     SimpsonAdapter(),
     RombergAdapter(),
     CentralDifferenceAdapter(),
+    UndeterminedCoefficientsAdapter(),
     LagrangeAdapter(),
 )
 

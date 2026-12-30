@@ -23,6 +23,11 @@
 !>     2  SIN(X)
 !>     3  1 + LOG10(X)                     the table of p. 91, problem 2 (undefined for X <= 0)
 !>
+!>   Formula presets (ch05_p01 undetermined coefficients), the functions of the Chapter 5 problems:
+!>     1  SIN(X)                          problems 8 and 9
+!>     2  EXP(X)                          problems 21-23, 27, 28 and 30
+!>     3  LOG(X)                          problem 10 (natural logarithm, undefined for X <= 0)
+!>
 !> Preset ids are scoped per program family: each family has its own `get_*_preset` routine
 !> and `*_preset_count`, and a driver calls only the routine of its family.
 !>
@@ -34,10 +39,12 @@ module functions_mod
    private
 
    public :: real_function
-   public :: get_bisection_preset, get_quadrature_preset, get_derivative_preset
+   public :: get_bisection_preset, get_quadrature_preset, get_derivative_preset, &
+      get_formula_preset
    public :: f_book_bisection, f_cubic, f_cos_minus_x
    public :: f_sinc, f_gauss, f_runge
    public :: f_book_derivative, f_sin, f_one_plus_log10
+   public :: f_exp, f_log
 
    abstract interface
       !> A real function of one real variable in working precision.
@@ -56,6 +63,7 @@ module functions_mod
    integer, parameter, public :: bisection_preset_count = 3
    integer, parameter, public :: quadrature_preset_count = 3
    integer, parameter, public :: derivative_preset_count = 3
+   integer, parameter, public :: formula_preset_count = 3
 
    !> Fixed length of the preset expression strings (trimmed by callers).
    integer, parameter, public :: preset_expr_len = 64
@@ -146,6 +154,25 @@ contains
    end function f_one_plus_log10
 
    ! ---------------------------------------------------------------------------------------
+   ! Formula presets (undetermined coefficients); preset 1 is f_sin
+   ! ---------------------------------------------------------------------------------------
+
+   !> Preset 2: exp(x).
+   pure function f_exp(x) result(y)
+      real(wp), intent(in) :: x
+      real(wp) :: y
+      y = exp(x)
+   end function f_exp
+
+   !> Preset 3: natural logarithm. For x <= 0 the result is -Inf or NaN, which the module
+   !> undetermined_mod reports as an INPUT error.
+   pure function f_log(x) result(y)
+      real(wp), intent(in) :: x
+      real(wp) :: y
+      y = log(x)
+   end function f_log
+
+   ! ---------------------------------------------------------------------------------------
    ! Preset selection
    ! ---------------------------------------------------------------------------------------
 
@@ -223,5 +250,30 @@ contains
          found = .false.
       end select
    end subroutine get_derivative_preset
+
+   !> Select a formula (undetermined coefficients) preset. `found` is false for an unknown id.
+   subroutine get_formula_preset(id, f, expr, found)
+      integer, intent(in) :: id
+      procedure(real_function), pointer, intent(out) :: f
+      character(len=preset_expr_len), intent(out) :: expr
+      logical, intent(out) :: found
+
+      found = .true.
+      select case (id)
+      case (1)
+         f => f_sin
+         expr = "SIN(X)"
+      case (2)
+         f => f_exp
+         expr = "EXP(X)"
+      case (3)
+         f => f_log
+         expr = "LOG(X)"
+      case default
+         f => null()
+         expr = ""
+         found = .false.
+      end select
+   end subroutine get_formula_preset
 
 end module functions_mod
