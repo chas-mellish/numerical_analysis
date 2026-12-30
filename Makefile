@@ -12,7 +12,8 @@
 #   make lint                  ruff check, ruff format --check, mypy --strict
 #   make format                ruff format + ruff check --fix
 #   make e2e                   Playwright browser tests (installs Chromium if needed)
-#   make serve                 run the web learning tool (gerald-na serve)
+#   make serve                 run the web learning tool and open it in the browser
+#                              (PROGRAM=ch05_p01 opens that program's page; OPEN=no opens nothing)
 #   make readme-index          regenerate the README program index + run commands + study-page errata tables
 #   make clean                 remove build output and tool caches (keeps python/.venv)
 #
@@ -52,6 +53,9 @@ FPM ?= fpm
 UV ?= uv
 UV_PY := $(UV) --directory python
 PLAYWRIGHT_INSTALL_FLAGS ?=
+# `make serve`: the program page to open (empty: the home page); OPEN=no leaves the browser alone.
+PROGRAM ?=
+OPEN ?= yes
 
 # Paths relative to fortran/ (fpm runs there).
 INSTALL_PREFIX := ../build
@@ -61,7 +65,7 @@ SINGLE_PREFIX := ../build/single
 	test-fortran-flang sync test test-parity test-golden lint format e2e serve readme-index clean
 
 help:
-	@sed -n '3,17p' Makefile
+	@sed -n '3,18p' Makefile
 
 build-fortran:
 	cd fortran && $(FPM) build --compiler $(FC) --flag "$(FFLAGS)" $(FPMFLAGS)
@@ -108,7 +112,7 @@ e2e:
 	$(UV_PY) run pytest -m e2e tests/e2e
 
 serve:
-	$(UV_PY) run gerald-na serve
+	$(UV_PY) run gerald-na serve $(if $(filter no,$(OPEN)),,--open $(PROGRAM))
 
 # Markdown generated from catalog/*.toml (README.md program index and run commands, content/*.md errata tables).
 # `make test` fails while these blocks are stale (python/tests/unit/test_generated_docs.py).

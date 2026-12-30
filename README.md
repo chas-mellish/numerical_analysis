@@ -43,6 +43,9 @@ Reference:
 * [Adding a program](#adding-a-program)
 * [Further reading](#further-reading)
 
+**Just want to run a chapter in the browser?** See
+[docs/running_in_the_browser.md](docs/running_in_the_browser.md).
+
 ## Getting started
 
 ### What you need
@@ -94,13 +97,15 @@ Choose one of two paths:
    ch04_p01_central_difference  ch05_p01_undetermined_coefficients  lagrange_interpolation
    ```
 
-4. **Start the web tool**: `make serve`. Uvicorn reports
+4. **Start the web tool**: `make serve`. It opens your browser as soon as the server is ready
+   (`make serve PROGRAM=ch05_p01` opens that program's page, `make serve OPEN=no` opens nothing).
+   Uvicorn reports
 
    ```
    INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
    ```
 
-5. **Open <http://127.0.0.1:8000>**. The home page, titled "Programs", lists the programs by
+5. **Look at <http://127.0.0.1:8000>** (open it yourself if no browser appeared). The home page, titled "Programs", lists the programs by
    chapter. To check the server from another terminal:
 
    ```sh
@@ -396,8 +401,8 @@ Expected results from the catalog's `[[expected]]` entries. *Book* is the value 
 
 ## Using the web interface
 
-Start the server with `make serve` (or the Docker image, see [Getting started](#getting-started))
-and open <http://127.0.0.1:8000>. Every program has the same layout: a run form and the results
+Start the server with `make serve`, which opens <http://127.0.0.1:8000> in your browser (with the
+Docker image, see [Getting started](#getting-started), open that address yourself). Every program has the same layout: a run form and the results
 side by side, tabs with the original and modern sources, and practice questions. Everything on a
 page is generated from the program's catalog entry. How the pages are built, and the test ids of
 every element, are in `docs/architecture.md`: [Web UI and JSON API](docs/architecture.md#web-ui-and-json-api),
@@ -616,6 +621,7 @@ environment variable for a single run.
 ```
 legacy_code/fortran/...   original OCR transcriptions (reference only, never built)
 docs/*.pdf                scanned book listings (source of truth for transcription)
+docs/running_in_the_browser.md  how to run each chapter's program in the browser
 docs/architecture.md      layout, design decisions, catalog schema, engines, web UI
 catalog/                  one TOML file per program: metadata, inputs, presets, golden outputs
 content/                  study pages (Markdown; errata tables generated from the catalog)
@@ -699,7 +705,7 @@ Fortran, Ruff, Python, mypy and TOML extensions. Then use the make targets as ab
 | `make lint` | `ruff check`, `ruff format --check`, `mypy --strict` |
 | `make format` | `ruff format` and `ruff check --fix` |
 | `make e2e` | installs Playwright Chromium if needed and runs `pytest -m e2e` (one browser test per program) |
-| `make serve` | `uv run gerald-na serve` |
+| `make serve` | `uv run gerald-na serve --open`: runs the web tool and opens the browser; `PROGRAM=<id>` opens that program's page, `OPEN=no` opens nothing |
 | `make readme-index` | `gerald-na catalog index --write`: regenerates, from the catalog, the two generated blocks of this README (the [program index](#programs) and the [commands and expected results for every program](#commands-and-expected-results-for-every-program)) and the errata table of every study page |
 | `make clean` | removes `build/`, `fortran/build/` and tool caches (keeps `python/.venv`) |
 
@@ -749,8 +755,11 @@ The `gerald-na` command is available inside the uv environment (`cd python`, the
 ```sh
 uv run gerald-na --version
 uv run gerald-na --help
-uv run gerald-na serve [--host 0.0.0.0] [--port 8000] [--reload]
+uv run gerald-na serve [--host 0.0.0.0] [--port 8000] [--reload] [--open [PROGRAM_ID]]
 ```
+
+`serve --open` opens the browser once the server is ready, on the home page or on the page of
+`PROGRAM_ID`; without `--open`, `serve` never starts a browser.
 
 **Run a program** with the book data card, optionally overriding inputs, and print the book text
 (exit status 0 success, 1 the program stopped on one of its error paths, 2 invalid request):

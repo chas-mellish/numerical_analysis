@@ -44,6 +44,15 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument(
         "--reload", action="store_true", help="restart the server when source files change"
     )
+    serve.add_argument(
+        "--open",
+        dest="open_page",
+        nargs="?",
+        const="",
+        metavar="PROGRAM_ID",
+        help="open the browser once the server is ready, on the home page or on the page of "
+        "PROGRAM_ID, for example --open ch05_p01",
+    )
     serve.set_defaults(handler=_serve)
 
     run = commands.add_parser(
@@ -308,12 +317,49 @@ def _print_compare(report: CompareReport) -> None:
         print(note)
 
 
+def _open_browser(host: str, port: int, program_id: str) -> int:
+    """Arrange for the browser to open; a non-zero status means the server must not start."""
+    from gerald_na import browser
+
+    if program_id:
+        try:
+            registry = Registry.load(get_settings().repo_root)
+        except CatalogError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        known = [entry.id for entry in registry.programs]
+        if program_id not in known:
+            print(
+                f"error: unknown program {program_id!r} (known: {', '.join(known)})",
+                file=sys.stderr,
+            )
+            return 2
+    url = browser.page_url(host, port, program_id)
+    if browser.port_answers(host, port):
+        print(
+            f"error: port {port} is already in use. If the web tool is already running, open "
+            f"{url}; otherwise choose another port with --port or GERALD_NA_PORT.",
+            file=sys.stderr,
+        )
+        return 1
+    if browser.browser_available():
+        print(f"Opening {url} in your browser when the server is ready.", file=sys.stderr)
+        browser.open_when_ready(host, port, url)
+    else:
+        print(f"No graphical browser found; open {url} yourself.", file=sys.stderr)
+    return 0
+
+
 def _serve(args: argparse.Namespace) -> int:
     import uvicorn  # imported lazily: only `serve` needs the server
 
     settings = get_settings()
     host: str = args.host if args.host is not None else settings.host
     port: int = args.port if args.port is not None else settings.port
+    if args.open_page is not None:
+        status = _open_browser(host, port, args.open_page)
+        if status:
+            return status
     uvicorn.run(APP_FACTORY, factory=True, host=host, port=port, reload=args.reload)
     return 0
 
